@@ -32,25 +32,30 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
 .card-wrap{
   width:min(92vw,430px);
   perspective:1400px;
-  opacity:0;
-  transform:perspective(1200px) rotateX(-26deg) rotateY(10deg) translateY(28px) scale(.72);
-  transition:transform .85s cubic-bezier(.22,1.15,.36,1),opacity .55s ease;
-}
-.veil.show .card-wrap{
-  opacity:1;
-  transform:perspective(1200px) rotateX(0deg) rotateY(0deg) translateY(0) scale(1);
 }
 
-.card-flipper{display:grid;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.4,.2,.2,1)}
-.card-flipper.flipped{transform:rotateY(180deg)}
+.card-enter{
+  transform-style:preserve-3d;
+  transform:rotateX(-24deg) rotateY(10deg) translateY(28px) scale(.75);
+  transition:transform .85s cubic-bezier(.22,1.15,.36,1);
+}
+.veil.show .card-enter{
+  transform:rotateX(0deg) rotateY(0deg) translateY(0) scale(1);
+}
 
-/* Giao diện mặt thiệp kèm khung viền kép & vân giấy */
+.card-flipper{
+  display:grid;
+  transform-style:preserve-3d;
+  transition:transform .75s cubic-bezier(.4,.2,.2,1);
+}
+.card-flipper.flipped{
+  transform:rotateY(180deg);
+}
+
+/* Giao diện mặt thiệp (không đặt overflow trực tiếp ở đây để tránh lỗi backface-visibility) */
 .card-face{
   position:relative;
   grid-area:1/1;
-  max-height:88dvh;
-  overflow-y:auto;
-  padding:34px 28px 24px;
   background:
     radial-gradient(circle at 50% 0%,rgba(200,157,76,.14),transparent 60%),
     repeating-linear-gradient(0deg,rgba(35,48,42,.018) 0px,rgba(35,48,42,.018) 1px,transparent 1px,transparent 4px),
@@ -61,9 +66,8 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
   box-shadow:0 26px 65px rgba(0,0,0,.55),0 0 35px rgba(233,197,106,.22);
   backface-visibility:hidden;
   -webkit-backface-visibility:hidden;
-  display:flex;
-  flex-direction:column;
-  justify-content:space-between;
+  transform-style:preserve-3d;
+  transition:opacity 0s linear .36s,visibility 0s linear .36s;
 }
 
 /* Viền chỉ vàng trang trí bên trong lá thư */
@@ -84,18 +88,49 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
   pointer-events:none;
 }
 
-.card-back{transform:rotateY(180deg);pointer-events:none}
-.card-flipper.flipped .card-front{pointer-events:none}
-.card-flipper.flipped .card-back{pointer-events:auto}
+/* Quản lý hiển thị 2 mặt dứt điểm, không bao giờ bị xuyên chữ ngược */
+.card-front{
+  transform:rotateY(0deg);
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+}
+.card-back{
+  transform:rotateY(180deg);
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+
+.card-flipper.flipped .card-front{
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+.card-flipper.flipped .card-back{
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+}
+
+/* Lớp cuộn nội dung nằm bên trong mặt thiệp */
+.card-scroll{
+  position:relative;
+  z-index:1;
+  max-height:88dvh;
+  overflow-y:auto;
+  padding:34px 28px 24px;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+}
 
 /* Họa tiết góc lá thông & bông tuyết */
-.corner-ornament{position:absolute;width:54px;height:54px;pointer-events:none;opacity:.88}
+.corner-ornament{position:absolute;width:54px;height:54px;pointer-events:none;opacity:.88;z-index:2}
 .corner-tl{top:12px;left:12px}
 .corner-tr{top:12px;right:12px;transform:scaleX(-1)}
 .corner-bl{bottom:12px;left:12px;transform:scaleY(-1)}
 .corner-br{bottom:12px;right:12px;transform:scale(-1,-1)}
-
-.card-content{position:relative;z-index:1}
 
 .top-emblem{width:46px;height:28px;margin:0 auto 4px;display:block}
 .card-face h1{font-family:Pacifico,cursive;font-weight:400;font-size:clamp(26px,7.5vw,36px);line-height:1.28;margin:0 0 8px;color:var(--wax);text-shadow:0 1px 0 rgba(255,255,255,.8)}
@@ -122,14 +157,14 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
 .back-wish{font-family:Pacifico,cursive;font-size:clamp(24px,7vw,31px);color:var(--wax);margin:4px 0 14px;line-height:1.35}
 
 /* Nhóm nút bấm */
-.actions{position:relative;z-index:1;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:auto}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:auto}
 .btn{font:inherit;font-size:14px;font-weight:500;padding:10px 18px;border:0;border-radius:999px;cursor:pointer;transition:transform .15s,opacity .2s,box-shadow .2s}
 .btn:active{transform:scale(.96)}
 .btn-flip{background:linear-gradient(135deg,#c42833,#9e1922);color:#fff;box-shadow:0 4px 12px rgba(179,32,42,.3)}
 .btn-close{background:linear-gradient(135deg,#265c45,#193f2f);color:#fff;box-shadow:0 4px 12px rgba(31,77,58,.28)}
 .btn-outline{background:rgba(255,255,255,.5);color:var(--pine);border:1.5px solid var(--pine)}
 
-@media (prefers-reduced-motion:reduce){.card-wrap,.card-flipper,.veil{transition-duration:.01s}}
+@media (prefers-reduced-motion:reduce){.card-enter,.card-flipper,.veil,.card-face{transition-duration:.01s;transition-delay:0s}}
 </style>
 </head>
 <body>
@@ -142,83 +177,87 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
 
 <div class="veil" id="veil" aria-hidden="true">
   <div class="card-wrap">
-    <div class="card-flipper" id="flipper" role="dialog" aria-modal="true" aria-label="Lời chúc Giáng sinh">
-      
-      <!-- MẶT TRƯỚC LÁ THƯ -->
-      <section class="card-face card-front">
-        <!-- Họa tiết 4 góc lá thông & quả tầm gửi -->
-        <svg class="corner-ornament corner-tl" viewBox="0 0 60 60" fill="none">
-          <path d="M6 34C10 20 20 10 34 6" stroke="#1f4d3a" stroke-width="2" stroke-linecap="round"/>
-          <path d="M12 26C8 21 9 14 14 12C17 16 16 22 12 26Z" fill="#2a6b4f"/>
-          <path d="M26 12C21 8 14 9 12 14C16 17 22 16 26 12Z" fill="#1f4d3a"/>
-          <path d="M18 19L26 24M19 18L24 26" stroke="#c89d4c" stroke-width="1.2" stroke-linecap="round"/>
-          <circle cx="14" cy="14" r="2.6" fill="#b3202a"/>
-          <circle cx="18.5" cy="12.5" r="2.1" fill="#d93843"/>
-          <circle cx="12.5" cy="18.5" r="2.1" fill="#d93843"/>
-        </svg>
-        <svg class="corner-ornament corner-tr" viewBox="0 0 60 60" fill="none">
-          <path d="M6 34C10 20 20 10 34 6" stroke="#1f4d3a" stroke-width="2" stroke-linecap="round"/>
-          <path d="M12 26C8 21 9 14 14 12C17 16 16 22 12 26Z" fill="#2a6b4f"/>
-          <path d="M26 12C21 8 14 9 12 14C16 17 22 16 26 12Z" fill="#1f4d3a"/>
-          <circle cx="14" cy="14" r="2.6" fill="#b3202a"/>
-          <circle cx="18.5" cy="12.5" r="2.1" fill="#d93843"/>
-          <circle cx="12.5" cy="18.5" r="2.1" fill="#d93843"/>
-        </svg>
-        <svg class="corner-ornament corner-bl" viewBox="0 0 60 60" fill="none">
-          <path d="M6 26C12 16 16 12 26 6" stroke="#c89d4c" stroke-width="1.5" stroke-linecap="round"/>
-          <circle cx="10" cy="10" r="2" fill="#c89d4c"/>
-        </svg>
-        <svg class="corner-ornament corner-br" viewBox="0 0 60 60" fill="none">
-          <path d="M6 26C12 16 16 12 26 6" stroke="#c89d4c" stroke-width="1.5" stroke-linecap="round"/>
-          <circle cx="10" cy="10" r="2" fill="#c89d4c"/>
-        </svg>
-
-        <div class="card-content">
-          <!-- Biểu tượng ngôi sao & nhánh thông nhỏ trên đỉnh tiêu đề -->
-          <svg class="top-emblem" viewBox="0 0 60 34" fill="none">
-            <path d="M30 3L32.6 10.4L40.5 10.6L34.2 15.3L36.5 22.8L30 18.3L23.5 22.8L25.8 15.3L19.5 10.6L27.4 10.4L30 3Z" fill="#c89d4c"/>
-            <path d="M8 26C15 26 20 23 23 20M52 26C45 26 40 23 37 20" stroke="#1f4d3a" stroke-width="1.6" stroke-linecap="round"/>
+    <div class="card-enter">
+      <div class="card-flipper" id="flipper" role="dialog" aria-modal="true" aria-label="Lời chúc Giáng sinh">
+        
+        <!-- MẶT TRƯỚC LÁ THƯ -->
+        <section class="card-face card-front">
+          <svg class="corner-ornament corner-tl" viewBox="0 0 60 60" fill="none">
+            <path d="M6 34C10 20 20 10 34 6" stroke="#1f4d3a" stroke-width="2" stroke-linecap="round"/>
+            <path d="M12 26C8 21 9 14 14 12C17 16 16 22 12 26Z" fill="#2a6b4f"/>
+            <path d="M26 12C21 8 14 9 12 14C16 17 22 16 26 12Z" fill="#1f4d3a"/>
+            <path d="M18 19L26 24M19 18L24 26" stroke="#c89d4c" stroke-width="1.2" stroke-linecap="round"/>
+            <circle cx="14" cy="14" r="2.6" fill="#b3202a"/>
+            <circle cx="18.5" cy="12.5" r="2.1" fill="#d93843"/>
+            <circle cx="12.5" cy="18.5" r="2.1" fill="#d93843"/>
           </svg>
-          <h1>Giáng sinh an lành</h1>
-          <div class="divider">❄</div>
-          <p>Gửi <span class="greet-name" id="to">Thùy</span>,</p>
-          <p>Chúc bạn một mùa Giáng sinh thật ấm áp và bình yên bên những người thương yêu.</p>
-          <p>Chúc bạn nhiều sức khỏe, ngày càng xinh đẹp, nhiều niềm vui nhỏ mỗi ngày, và những điều tốt đẹp nhất.</p>
-          <div class="sign-row">
-            <p class="from" id="from">Tú</p>
-            <span class="mini-seal" aria-hidden="true">✦</span>
+          <svg class="corner-ornament corner-tr" viewBox="0 0 60 60" fill="none">
+            <path d="M6 34C10 20 20 10 34 6" stroke="#1f4d3a" stroke-width="2" stroke-linecap="round"/>
+            <path d="M12 26C8 21 9 14 14 12C17 16 16 22 12 26Z" fill="#2a6b4f"/>
+            <path d="M26 12C21 8 14 9 12 14C16 17 22 16 26 12Z" fill="#1f4d3a"/>
+            <circle cx="14" cy="14" r="2.6" fill="#b3202a"/>
+            <circle cx="18.5" cy="12.5" r="2.1" fill="#d93843"/>
+            <circle cx="12.5" cy="18.5" r="2.1" fill="#d93843"/>
+          </svg>
+          <svg class="corner-ornament corner-bl" viewBox="0 0 60 60" fill="none">
+            <path d="M6 26C12 16 16 12 26 6" stroke="#c89d4c" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="10" cy="10" r="2" fill="#c89d4c"/>
+          </svg>
+          <svg class="corner-ornament corner-br" viewBox="0 0 60 60" fill="none">
+            <path d="M6 26C12 16 16 12 26 6" stroke="#c89d4c" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="10" cy="10" r="2" fill="#c89d4c"/>
+          </svg>
+
+          <div class="card-scroll">
+            <div>
+              <svg class="top-emblem" viewBox="0 0 60 34" fill="none">
+                <path d="M30 3L32.6 10.4L40.5 10.6L34.2 15.3L36.5 22.8L30 18.3L23.5 22.8L25.8 15.3L19.5 10.6L27.4 10.4L30 3Z" fill="#c89d4c"/>
+                <path d="M8 26C15 26 20 23 23 20M52 26C45 26 40 23 37 20" stroke="#1f4d3a" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+              <h1>Giáng sinh an lành</h1>
+              <div class="divider">❄</div>
+              <p>Gửi <span class="greet-name" id="to">Thùy</span>,</p>
+              <p>Chúc bạn một mùa Giáng sinh thật ấm áp và bình yên bên những người thương yêu.</p>
+              <p>Chúc bạn nhiều sức khỏe, ngày càng xinh đẹp, nhiều niềm vui nhỏ mỗi ngày, và những điều tốt đẹp nhất.</p>
+              <div class="sign-row">
+                <p class="from" id="from">Tú</p>
+                <span class="mini-seal" aria-hidden="true">✦</span>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn btn-flip" id="toBack">Lật mặt sau ↻</button>
+              <button class="btn btn-close" id="closeFront">Đóng thư</button>
+            </div>
           </div>
-        </div>
-        <div class="actions">
-          <button class="btn btn-flip" id="toBack">Lật mặt sau ↻</button>
-          <button class="btn btn-close" id="closeFront">Đóng thư</button>
-        </div>
-      </section>
+        </section>
 
-      <!-- MẶT SAU LÁ THƯ -->
-      <section class="card-face card-back">
-        <svg class="corner-ornament corner-tl" viewBox="0 0 60 60" fill="none">
-          <path d="M6 28C11 17 17 11 28 6" stroke="#c89d4c" stroke-width="1.8" stroke-linecap="round"/>
-          <circle cx="11" cy="11" r="2.3" fill="#b3202a"/>
-        </svg>
-        <svg class="corner-ornament corner-tr" viewBox="0 0 60 60" fill="none">
-          <path d="M6 28C11 17 17 11 28 6" stroke="#c89d4c" stroke-width="1.8" stroke-linecap="round"/>
-          <circle cx="11" cy="11" r="2.3" fill="#b3202a"/>
-        </svg>
+        <!-- MẶT SAU LÁ THƯ -->
+        <section class="card-face card-back">
+          <svg class="corner-ornament corner-tl" viewBox="0 0 60 60" fill="none">
+            <path d="M6 28C11 17 17 11 28 6" stroke="#c89d4c" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="11" cy="11" r="2.3" fill="#b3202a"/>
+          </svg>
+          <svg class="corner-ornament corner-tr" viewBox="0 0 60 60" fill="none">
+            <path d="M6 28C11 17 17 11 28 6" stroke="#c89d4c" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="11" cy="11" r="2.3" fill="#b3202a"/>
+          </svg>
 
-        <div class="card-content">
-          <div class="photo-frame">
-            <img id="photo" alt="Kỷ niệm Giáng sinh">
+          <div class="card-scroll">
+            <div>
+              <div class="photo-frame">
+                <img id="photo" alt="Kỷ niệm Giáng sinh">
+              </div>
+              <div class="divider">✦</div>
+              <div class="back-wish" id="backWish">Giáng sinh vui vẻ!</div>
+            </div>
+            <div class="actions">
+              <button class="btn btn-outline" id="toFront">↺ Lật mặt trước</button>
+              <button class="btn btn-close" id="closeBack">Đóng thư</button>
+            </div>
           </div>
-          <div class="divider">✦</div>
-          <div class="back-wish" id="backWish">Giáng sinh vui vẻ!</div>
-        </div>
-        <div class="actions">
-          <button class="btn btn-outline" id="toFront">↺ Lật mặt trước</button>
-          <button class="btn btn-close" id="closeBack">Đóng thư</button>
-        </div>
-      </section>
+        </section>
 
+      </div>
     </div>
   </div>
 </div>
@@ -529,29 +568,24 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
   var pineMat=new THREE.MeshStandardMaterial({color:0x1f5a3d,roughness:.7});
   var berryMat=new THREE.MeshStandardMaterial({color:0xb3202a,roughness:.4});
 
-  // Thân phong bì
   env.add(new THREE.Mesh(new THREE.BoxGeometry(1.1,.72,.055),paperMat));
 
-  // Viền chỉ vàng nổi bao quanh mặt trước phong bì
   var borderTop=new THREE.Mesh(new THREE.BoxGeometry(1.02,.018,.062),goldMat);borderTop.position.set(0,.31,0);
   var borderBot=new THREE.Mesh(new THREE.BoxGeometry(1.02,.018,.062),goldMat);borderBot.position.set(0,-.31,0);
   var borderL=new THREE.Mesh(new THREE.BoxGeometry(.018,.64,.062),goldMat);borderL.position.set(-.5,0,0);
   var borderR=new THREE.Mesh(new THREE.BoxGeometry(.018,.64,.062),goldMat);borderR.position.set(.5,0,0);
   env.add(borderTop,borderBot,borderL,borderR);
 
-  // Họa tiết nhánh thông & quả đỏ nhỏ ở góc dưới bên trái phong bì
   var leaf1=new THREE.Mesh(new THREE.ConeGeometry(.045,.16,5),pineMat);leaf1.position.set(-.38,-.21,.036);leaf1.rotation.z=-.65;
   var leaf2=new THREE.Mesh(new THREE.ConeGeometry(.04,.14,5),pineMat);leaf2.position.set(-.34,-.24,.036);leaf2.rotation.z=-1.15;
   var berry1=new THREE.Mesh(new THREE.SphereGeometry(.024,8,8),berryMat);berry1.position.set(-.41,-.24,.04);
   var berry2=new THREE.Mesh(new THREE.SphereGeometry(.02,8,8),berryMat);berry2.position.set(-.38,-.26,.04);
   env.add(leaf1,leaf2,berry1,berry2);
 
-  // Nắp phong bì + viền vàng
   var fs=new THREE.Shape();fs.moveTo(-.55,0);fs.lineTo(.55,0);fs.lineTo(0,-.44);fs.closePath();
   var flapP=new THREE.Group();flapP.position.set(0,.36,.032);env.add(flapP);
   flapP.add(new THREE.Mesh(new THREE.ShapeGeometry(fs),new THREE.MeshStandardMaterial({color:0xede4d0,side:THREE.DoubleSide,roughness:.75,emissive:0x4a3510,emissiveIntensity:.28})));
 
-  // Con dấu sáp đỏ khắc ngôi sao vàng ở giữa nắp thư
   var seal=new THREE.Mesh(new THREE.CylinderGeometry(.095,.105,.035,16),new THREE.MeshStandardMaterial({color:0xb3202a,roughness:.42}));
   seal.rotation.x=Math.PI/2;
   seal.position.set(0,-.43,.018);
@@ -560,7 +594,6 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
   sealStar.position.set(0,-.43,.036);
   flapP.add(seal,sealStar);
 
-  // Vùng chạm vô hình rộng hơn để dễ bấm trên điện thoại
   env.add(new THREE.Mesh(new THREE.SphereGeometry(.85,8,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})));
   env.position.set(.05,5.75,.55);env.rotation.set(-.1,-.1,.16);scene.add(env);
 
@@ -604,7 +637,6 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
 
   var restPos=env.position.clone(),restQ=env.quaternion.clone(),tPos=new THREE.Vector3(),tQ=new THREE.Quaternion(),dv=new THREE.Vector3(),rightV=new THREE.Vector3(),spinQ=new THREE.Quaternion(),yAxis=new THREE.Vector3(0,1,0),tScale=2,burstDone=false;
 
-  // Quỹ đạo bay xoáy gió lượn vòng & xoay 360 độ
   function place(e){
     dv.copy(LOOK).sub(camera.position).normalize();
     rightV.crossVectors(dv, yAxis).normalize();
