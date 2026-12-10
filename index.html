@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cây thông Giáng sinh 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Be+Vietnam+Pro:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0e1a2e;--deep:#17294a;--paper:#f6f1e7;--wax:#b3202a;--pine:#1f4d3a;color-scheme:dark;box-sizing:border-box}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;height:100dvh;margin:0}
+body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%);color:#eef4fb;font-family:"Be Vietnam Pro",system-ui,sans-serif;overflow:hidden}
+#gl{position:fixed;inset:0;z-index:2}
+#gl canvas{display:block;touch-action:none}
+.hint{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;max-width:90vw;font:inherit;font-size:15px;text-align:center;color:#d4e0f2;background:rgba(14,26,46,.6);border:0;border-radius:999px;padding:10px 20px;cursor:pointer;transition:opacity .5s}
+.hint.hide{opacity:0;pointer-events:none}
+.hint:focus-visible,.btn:focus-visible{outline:3px solid #eef4fb;outline-offset:3px}
+
+/* Nền mờ và hiệu ứng lật thiệp 2 mặt 3D */
+.veil{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(6,12,24,.65);opacity:0;pointer-events:none;transition:opacity .6s ease}
+.veil.show{opacity:1;pointer-events:auto}
+.card-wrap{width:min(92vw,420px);perspective:1200px;transform:translateY(40px) scale(.9);transition:transform .8s ease}
+.veil.show .card-wrap{transform:none}
+.card-flipper{display:grid;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.4,.2,.2,1)}
+.card-flipper.flipped{transform:rotateY(180deg)}
+
+.card-face{grid-area:1/1;max-height:88dvh;overflow-y:auto;padding:30px 24px 22px;background:var(--paper);color:#23302a;border-radius:10px;border-top:8px solid var(--pine);text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:space-between}
+.card-back{transform:rotateY(180deg);border-top-color:var(--wax);pointer-events:none}
+.card-flipper.flipped .card-front{pointer-events:none}
+.card-flipper.flipped .card-back{pointer-events:auto}
+
+.card-face h1{font-family:Pacifico,cursive;font-weight:400;font-size:clamp(26px,7.5vw,38px);line-height:1.3;margin:0 0 14px;color:var(--wax)}
+.card-face p{margin:0 0 12px;font-size:16px;line-height:1.68}
+.card-face .from{font-family:Pacifico,cursive;font-size:21px;color:var(--pine);margin:14px 0 18px}
+
+/* Khung ảnh Polaroid mặt sau */
+.photo-frame{background:#fff;padding:10px 10px 14px;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.12);margin-bottom:14px}
+.photo-frame img{display:block;width:100%;max-height:44dvh;object-fit:cover;border-radius:4px;background:#e8e0d0}
+.back-wish{font-family:Pacifico,cursive;font-size:clamp(24px,7vw,32px);color:var(--wax);margin:4px 0 16px;line-height:1.35}
+
+/* Nhóm nút bấm */
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:auto}
+.btn{font:inherit;font-size:14px;font-weight:500;padding:10px 18px;border:0;border-radius:999px;cursor:pointer;transition:transform .15s,opacity .2s}
+.btn:active{transform:scale(.96)}
+.btn-flip{background:var(--wax);color:#fff}
+.btn-close{background:var(--pine);color:#fff}
+.btn-outline{background:transparent;color:var(--pine);border:1.5px solid var(--pine)}
+
+@media (prefers-reduced-motion:reduce){.card-wrap,.card-flipper,.veil{transition-duration:.01s}}
+</style>
+</head>
+<body>
+<div id="gl"></div>
+<button class="hint" id="hint">Chạm vào lá thư trên đỉnh cây. Kéo để xoay cây.</button>
+
+<div class="veil" id="veil" aria-hidden="true">
+  <div class="card-wrap">
+    <div class="card-flipper" id="flipper" role="dialog" aria-modal="true" aria-label="Lời chúc Giáng sinh">
+      
+      <!-- MẶT TRƯỚC LÁ THƯ -->
+      <section class="card-face card-front">
+        <div>
+          <h1>Giáng sinh an lành</h1>
+          <p>Gửi <span id="to">bạn</span>,</p>
+          <p>Chúc bạn một mùa Giáng sinh thật ấm áp và bình yên bên những người thương yêu.</p>
+          <p>Chúc bạn nhiều sức khỏe, nhiều niềm vui nhỏ mỗi ngày, và những điều tốt đẹp nhất trong năm mới.</p>
+          <p class="from" id="from">Một người bạn</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-flip" id="toBack">Lật mặt sau ↻</button>
+          <button class="btn btn-close" id="closeFront">Đóng thư</button>
+        </div>
+      </section>
+
+      <!-- MẶT SAU LÁ THƯ -->
+      <section class="card-face card-back">
+        <div>
+          <div class="photo-frame">
+            <img id="photo" alt="Kỷ niệm Giáng sinh">
+          </div>
+          <div class="back-wish" id="backWish">Giáng sinh vui vẻ!</div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-outline" id="toFront">↺ Lật mặt trước</button>
+          <button class="btn btn-close" id="closeBack">Đóng thư</button>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  // ===== CẤU HÌNH NỘI DUNG THIỆP Ở ĐÂY =====
+  var TO = "bạn";
+  var FROM = "Một người bạn";
+  var PHOTO = "anh.jpg"; // Đặt tên file ảnh cùng thư mục (vd: "ky-niem.jpg") hoặc dán link ảnh online
+  var BACK_WISH = "Giáng sinh vui vẻ!";
+  // ========================================
+
+  document.getElementById("to").textContent = TO;
+  document.getElementById("from").textContent = FROM;
+  document.getElementById("backWish").textContent = BACK_WISH;
+
+  var photoEl = document.getElementById("photo");
+  photoEl.onerror = function(){
+    // Tạo ảnh minh họa tạm nếu chưa tìm thấy file ảnh của bạn
+    var c = document.createElement("canvas");
+    c.width = 600; c.height = 420;
+    var g = c.getContext("2d");
+    g.fillStyle = "#1f4d3a"; g.fillRect(0, 0, 600, 420);
+    g.fillStyle = "#f6f1e7"; g.font = "bold 24px sans-serif"; g.textAlign = "center";
+    g.fillText("Chưa tìm thấy file ảnh: " + PHOTO, 300, 195);
+    g.font = "18px sans-serif"; g.fillStyle = "#d4e0f2";
+    g.fillText("Hãy đặt ảnh cùng thư mục hoặc dán link vào biến PHOTO", 300, 235);
+    photoEl.onerror = null;
+    photoEl.src = c.toDataURL();
+  };
+  photoEl.src = PHOTO;
+
+  var hint=document.getElementById("hint"),veil=document.getElementById("veil"),flipper=document.getElementById("flipper");
+  var toBackBtn=document.getElementById("toBack"),toFrontBtn=document.getElementById("toFront");
+  var closeFrontBtn=document.getElementById("closeFront"),closeBackBtn=document.getElementById("closeBack");
+
+  var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches, sw=reduce?.25:1;
+  var renderer;
+  try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});}
+  catch(e){hint.textContent="Thiết bị không hỗ trợ hiển thị 3D.";return;}
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  var cv=renderer.domElement;document.getElementById("gl").appendChild(cv);
+  var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,.1,100);
+  var LOOK=new THREE.Vector3(0,3.6,0),R=13,yaw=0,pitch=.07,yawT=0,pitchT=.07;
+  function fit(){var w=innerWidth,h=innerHeight,t=Math.tan(20*Math.PI/180);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();R=Math.max(9.4/(2*t),7/(camera.aspect*2*t));}
+  addEventListener("resize",fit);fit();
+
+  scene.add(new THREE.HemisphereLight(0xbcd4f2,0x1a2a44,.8));
+  var sun=new THREE.DirectionalLight(0xfff0d6,.95);sun.position.set(-4,8,6);scene.add(sun);
+  var warm=new THREE.PointLight(0xffd68a,1.2,6);scene.add(warm);
+
+  function radial(a,b,stop){var c=document.createElement("canvas");c.width=c.height=128;var g=c.getContext("2d"),r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,a);r.addColorStop(stop,a);r.addColorStop(1,b);g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);}
+  function floor(size,tex,y){var m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=y;scene.add(m);}
+  floor(11,radial("rgba(232,240,250,.95)","rgba(232,240,250,0)",.55),.01);
+  floor(5.5,radial("rgba(0,0,0,.4)","rgba(0,0,0,0)",.1),.02);
+
+  // ===== Cây thông =====
+  var tree=new THREE.Group();scene.add(tree);
+  var trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,1.4,10),new THREE.MeshStandardMaterial({color:0x5a3a24,roughness:1}));trunk.position.y=.7;tree.add(trunk);
+  var core=new THREE.Mesh(new THREE.ConeGeometry(1.15,6.6,10),new THREE.MeshStandardMaterial({color:0x174a33,flatShading:true,roughness:1}));core.position.y=4.2;tree.add(core);
+  var greens=[0x2f7d56,0x276b49,0x1f5a3d,0x34875e].map(function(c){return new THREE.MeshStandardMaterial({color:c,flatShading:true,roughness:.9});});
+  var snowM=new THREE.MeshStandardMaterial({color:0xf4f8fd,flatShading:true,roughness:1});
+  var geo=new THREE.ConeGeometry(.5,1,5);geo.translate(0,.5,0);geo.rotateZ(-Math.PI/2);
+  var ballG=new THREE.SphereGeometry(.17,12,10),lightG=new THREE.SphereGeometry(.075,8,6);
+  var ballC=[0xe04555,0xf2c14e,0x5aa9e6,0xd8e2ee],lightC=[0xfff3c4,0xffb3ba,0xbfe3ff];
+  var arms=[],lights=[],N=9,i,k;
+  for(i=0;i<N;i++){
+    var t=i/(N-1),y=1+t*5.4,L=2.5*(1-t)+.55,w=1.5-.55*t,cnt=Math.round(12*(1-t)+5);
+    for(k=0;k<cnt;k++){
+      var piv=new THREE.Group();piv.position.y=y;piv.rotation.y=i*.7+k/cnt*Math.PI*2+(Math.random()-.5)*.25;tree.add(piv);
+      var arm=new THREE.Group(),droop=-(.3+Math.random()*.12);arm.rotation.z=droop;piv.add(arm);
+      var Lk=L*(.9+Math.random()*.2);
+      var m=new THREE.Mesh(geo,greens[(Math.random()*4)|0]);m.scale.set(Lk,w,w*.8);arm.add(m);
+      var sn=new THREE.Mesh(geo,snowM);sn.scale.set(Lk*.62,w*.5,w*.5);sn.position.set(Lk*.08,w*.2,0);arm.add(sn);
+      var r=Math.random();
+      if(r<.4){var b=new THREE.Mesh(ballG,new THREE.MeshStandardMaterial({color:ballC[(Math.random()*4)|0],metalness:.4,roughness:.25}));b.position.set(Lk*.9,-w*.3,0);arm.add(b);}
+      else if(r<.75){var c=new THREE.Color(lightC[(Math.random()*3)|0]),l=new THREE.Mesh(lightG,new THREE.MeshBasicMaterial({color:c.clone()}));l.position.set(Lk*.95,-w*.12,0);arm.add(l);lights.push({m:l,c:c,ph:Math.random()*6.28});}
+      arm.userData={base:droop,ph:Math.random()*6.28};arms.push(arm);
+    }
+  }
+  var pts=[];for(i=0;i<60;i++){var s=i/59,a=s*Math.PI*2*3.4+.5,rr=(2.5*(1-s)+.55)*.88;pts.push(new THREE.Vector3(Math.cos(a)*rr,1+s*5.4-rr*.3+.05,Math.sin(a)*rr));}
+  tree.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),240,.04,6,false),new THREE.MeshStandardMaterial({color:0xe9c56a,metalness:.5,roughness:.35,emissive:0x5a3d00})));
+  function gift(x,z,s,c,rc,ry){
+    var g=new THREE.Group(),bm=new THREE.MeshStandardMaterial({color:c,roughness:.7}),rm=new THREE.MeshStandardMaterial({color:rc,roughness:.5});
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(1.1*s,.9*s,1.1*s),bm));
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(.18*s,.92*s,1.12*s),rm));g.add(new THREE.Mesh(new THREE.BoxGeometry(1.12*s,.92*s,.18*s),rm));
+    [-.12,.12].forEach(function(d){var o=new THREE.Mesh(new THREE.SphereGeometry(.15*s,8,6),rm);o.position.set(d*s*1.4,.55*s,0);g.add(o);});
+    g.position.set(x,.45*s,z);g.rotation.y=ry;tree.add(g);
+  }
+  gift(-1.8,2.1,1,0xb3202a,0xe9c56a,.4);gift(1.9,2.4,.85,0x2b6cb0,0xf6f1e7,-.3);gift(.3,3,.65,0x2a6b4f,0xe9c56a,.2);
+
+  // ===== Lá thư cất giữa tán lá =====
+  var env=new THREE.Group(),paper=new THREE.MeshStandardMaterial({color:0xf6f1e7,roughness:.8,emissive:0x4a3510,emissiveIntensity:.4});
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(1.1,.72,.06),paper));
+  var fs=new THREE.Shape();fs.moveTo(-.55,0);fs.lineTo(.55,0);fs.lineTo(0,-.44);fs.closePath();
+  var flapP=new THREE.Group();flapP.position.set(0,.36,.035);env.add(flapP);
+  flapP.add(new THREE.Mesh(new THREE.ShapeGeometry(fs),new THREE.MeshStandardMaterial({color:0xebe3d0,side:THREE.DoubleSide,roughness:.8,emissive:0x4a3510,emissiveIntensity:.3})));
+  var seal=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),new THREE.MeshStandardMaterial({color:0xb3202a,roughness:.5}));seal.position.set(0,-.44,.03);flapP.add(seal);
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(.85,8,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})));
+  env.position.set(.05,5.75,.55);env.rotation.set(-.1,-.1,.16);scene.add(env);
+  var restPos=env.position.clone(),restQ=env.quaternion.clone(),tPos=new THREE.Vector3(),tQ=new THREE.Quaternion(),dv=new THREE.Vector3(),tScale=2;
+  function place(e){
+    dv.copy(LOOK).sub(camera.position).normalize();tPos.copy(camera.position).addScaledVector(dv,5);tQ.copy(camera.quaternion);
+    env.position.lerpVectors(restPos,tPos,e);env.position.y+=Math.sin(e*Math.PI)*.6;
+    env.quaternion.copy(restQ).slerp(tQ,e);env.scale.setScalar(1+e*(tScale-1));
+    var f=Math.max(0,(e-.5)/.5);flapP.rotation.x=f*f*(3-2*f)*Math.PI*.98;
+  }
+
+  // ===== Tuyết 3D =====
+  var NP=reduce?260:850,pos=new Float32Array(NP*3),vel=[],phs=[];
+  for(i=0;i<NP;i++){pos[i*3]=(Math.random()-.5)*16;pos[i*3+1]=Math.random()*11;pos[i*3+2]=(Math.random()-.5)*14-1;vel.push(.5+Math.random()*.9);phs.push(Math.random()*6.28);}
+  var pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  scene.add(new THREE.Points(pg,new THREE.PointsMaterial({size:.16,map:radial("rgba(255,255,255,1)","rgba(255,255,255,0)",.35),transparent:true,depthWrite:false,opacity:.9})));
+
+  // ===== Điều khiển & Lật thiệp =====
+  var st="rest",p=0,down=null,ray=new THREE.Raycaster(),mv=new THREE.Vector2();
+  function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+  function hit(e){mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mv,camera);return st==="rest"&&ray.intersectObject(env,true).length>0;}
+  function openLetter(){if(st!=="rest")return;st="out";hint.classList.add("hide");
+    var vw=2*5*Math.tan(20*Math.PI/180)*camera.aspect;tScale=Math.min(2.4,.7*vw/1.1);}
+  function closeLetter(){
+    if(st!=="shown")return;
+    veil.classList.remove("show");
+    veil.setAttribute("aria-hidden","true");
+    setTimeout(function(){flipper.classList.remove("flipped");},400);
+    env.visible=true;st="back";
+  }
+
+  toBackBtn.addEventListener("click",function(){flipper.classList.add("flipped");toFrontBtn.focus();});
+  toFrontBtn.addEventListener("click",function(){flipper.classList.remove("flipped");toBackBtn.focus();});
+  closeFrontBtn.addEventListener("click",closeLetter);
+  closeBackBtn.addEventListener("click",closeLetter);
+
+  cv.addEventListener("pointerdown",function(e){down={x:e.clientX,y:e.clientY,yaw:yawT,pit:pitchT,moved:false};cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener("pointermove",function(e){
+    if(!down){cv.style.cursor=hit(e)?"pointer":"grab";return;}
+    var dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.abs(dx)+Math.abs(dy)>6)down.moved=true;
+    yawT=clamp(down.yaw-dx*.006,-.9,.9);pitchT=clamp(down.pit+dy*.004,-.05,.4);});
+  cv.addEventListener("pointerup",function(e){if(down&&!down.moved&&hit(e))openLetter();down=null;});
+  hint.addEventListener("click",openLetter);
+  veil.addEventListener("click",function(e){if(e.target===veil)closeLetter();});
+  addEventListener("keydown",function(e){if(e.key==="Escape")closeLetter();});
+  function ease(x){return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;}
+
+  var clock=new THREE.Clock();
+  (function loop(){
+    requestAnimationFrame(loop);
+    var dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,j;
+    yaw+=(yawT-yaw)*.08;pitch+=(pitchT-pitch)*.08;
+    var yw=yaw+Math.sin(t*.25)*.05*sw;
+    camera.position.set(Math.sin(yw)*Math.cos(pitch)*R,LOOK.y+Math.sin(pitch)*R,Math.cos(yw)*Math.cos(pitch)*R);camera.lookAt(LOOK);
+    tree.rotation.z=Math.sin(t*.6)*.008*sw;tree.rotation.x=Math.sin(t*.5+1)*.006*sw;
+    for(j=0;j<arms.length;j++){var a=arms[j],u=a.userData;a.rotation.z=u.base+Math.sin(t*1.1+u.ph)*.045*sw;a.rotation.x=Math.sin(t*.9+u.ph)*.03*sw;}
+    for(j=0;j<lights.length;j++){var l=lights[j],f=.55+.45*Math.sin(t*2.2+l.ph);l.m.material.color.copy(l.c).multiplyScalar(.35+.65*f);l.m.scale.setScalar(.8+.4*f);}
+    for(j=0;j<NP;j++){var q=j*3;pos[q+1]-=vel[j]*dt*(reduce?.5:1);pos[q]+=Math.sin(t*.8+phs[j])*.25*dt*sw;if(pos[q+1]<0)pos[q+1]=11;}
+    pg.attributes.position.needsUpdate=true;
+    if(st==="rest"){place(0);env.position.y+=Math.sin(t*1.6)*.05*sw;}
+    else if(st==="out"){p=Math.min(1,p+dt/1.1);place(ease(p));if(p>=1){st="shown";env.visible=false;veil.classList.add("show");veil.setAttribute("aria-hidden","false");toBackBtn.focus();}}
+    else if(st==="back"){p=Math.max(0,p-dt/1.1);place(ease(p));if(p<=0){st="rest";hint.classList.remove("hide");}}
+    warm.position.copy(env.position);warm.position.z+=.6;warm.intensity=1.1+.4*Math.sin(t*2)*sw;
+    renderer.render(scene,camera);
+  })();
+})();
+</script>
+</body>
+</html>
