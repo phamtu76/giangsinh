@@ -6,9 +6,9 @@
 <title>Cây thông Giáng sinh</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Be+Vietnam+Pro:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--night:#0e1a2e;--deep:#17294a;--paper:#f6f1e7;--wax:#b3202a;--pine:#1f4d3a;color-scheme:dark;box-sizing:border-box}
+:root{--night:#0e1a2e;--deep:#17294a;--paper:#f7f2e7;--wax:#b3202a;--pine:#1f4d3a;--gold:#c89d4c;color-scheme:dark;box-sizing:border-box}
 *,*::before,*::after{box-sizing:inherit}
 html,body{height:100%;height:100dvh;margin:0}
 body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%);color:#eef4fb;font-family:"Be Vietnam Pro",system-ui,sans-serif;overflow:hidden}
@@ -25,35 +25,109 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
 .music-dot{width:8px;height:8px;border-radius:50%;background:#7c8ba1;transition:background .3s,box-shadow .3s}
 .music-btn.playing .music-dot{background:#6ee7b7;box-shadow:0 0 8px #6ee7b7}
 
-/* Nền mờ và hiệu ứng lật thiệp 2 mặt 3D */
-.veil{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(6,12,24,.65);opacity:0;pointer-events:none;transition:opacity .6s ease}
+/* Nền mờ và hiệu ứng xuất hiện bung mở 3D của thiệp */
+.veil{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at center,rgba(255,225,150,.12),rgba(6,12,24,.75) 70%);opacity:0;pointer-events:none;transition:opacity .55s ease}
 .veil.show{opacity:1;pointer-events:auto}
-.card-wrap{width:min(92vw,420px);perspective:1200px;transform:translateY(40px) scale(.9);transition:transform .8s ease}
-.veil.show .card-wrap{transform:none}
+
+.card-wrap{
+  width:min(92vw,430px);
+  perspective:1400px;
+  opacity:0;
+  transform:perspective(1200px) rotateX(-26deg) rotateY(10deg) translateY(28px) scale(.72);
+  transition:transform .85s cubic-bezier(.22,1.15,.36,1),opacity .55s ease;
+}
+.veil.show .card-wrap{
+  opacity:1;
+  transform:perspective(1200px) rotateX(0deg) rotateY(0deg) translateY(0) scale(1);
+}
+
 .card-flipper{display:grid;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.4,.2,.2,1)}
 .card-flipper.flipped{transform:rotateY(180deg)}
 
-.card-face{grid-area:1/1;max-height:88dvh;overflow-y:auto;padding:30px 24px 22px;background:var(--paper);color:#23302a;border-radius:10px;border-top:8px solid var(--pine);text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:space-between}
-.card-back{transform:rotateY(180deg);border-top-color:var(--wax);pointer-events:none}
+/* Giao diện mặt thiệp kèm khung viền kép & vân giấy */
+.card-face{
+  position:relative;
+  grid-area:1/1;
+  max-height:88dvh;
+  overflow-y:auto;
+  padding:34px 28px 24px;
+  background:
+    radial-gradient(circle at 50% 0%,rgba(200,157,76,.14),transparent 60%),
+    repeating-linear-gradient(0deg,rgba(35,48,42,.018) 0px,rgba(35,48,42,.018) 1px,transparent 1px,transparent 4px),
+    var(--paper);
+  color:#23302a;
+  border-radius:14px;
+  text-align:center;
+  box-shadow:0 26px 65px rgba(0,0,0,.55),0 0 35px rgba(233,197,106,.22);
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+}
+
+/* Viền chỉ vàng trang trí bên trong lá thư */
+.card-face::before{
+  content:"";
+  position:absolute;
+  inset:10px;
+  border:1.5px solid rgba(200,157,76,.55);
+  border-radius:9px;
+  pointer-events:none;
+}
+.card-face::after{
+  content:"";
+  position:absolute;
+  inset:14px;
+  border:1px dashed rgba(31,77,58,.22);
+  border-radius:6px;
+  pointer-events:none;
+}
+
+.card-back{transform:rotateY(180deg);pointer-events:none}
 .card-flipper.flipped .card-front{pointer-events:none}
 .card-flipper.flipped .card-back{pointer-events:auto}
 
-.card-face h1{font-family:Pacifico,cursive;font-weight:400;font-size:clamp(26px,7.5vw,38px);line-height:1.3;margin:0 0 14px;color:var(--wax)}
-.card-face p{margin:0 0 12px;font-size:16px;line-height:1.68}
-.card-face .from{font-family:Pacifico,cursive;font-size:21px;color:var(--pine);margin:14px 0 18px}
+/* Họa tiết góc lá thông & bông tuyết */
+.corner-ornament{position:absolute;width:54px;height:54px;pointer-events:none;opacity:.88}
+.corner-tl{top:12px;left:12px}
+.corner-tr{top:12px;right:12px;transform:scaleX(-1)}
+.corner-bl{bottom:12px;left:12px;transform:scaleY(-1)}
+.corner-br{bottom:12px;right:12px;transform:scale(-1,-1)}
+
+.card-content{position:relative;z-index:1}
+
+.top-emblem{width:46px;height:28px;margin:0 auto 4px;display:block}
+.card-face h1{font-family:Pacifico,cursive;font-weight:400;font-size:clamp(26px,7.5vw,36px);line-height:1.28;margin:0 0 8px;color:var(--wax);text-shadow:0 1px 0 rgba(255,255,255,.8)}
+
+.divider{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px auto 14px;width:72%;color:var(--gold)}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+
+.card-face p{margin:0 0 11px;font-size:15.5px;line-height:1.68}
+.greet-name{font-weight:600;color:var(--pine)}
+
+/* Chữ ký kèm dấu sáp trang trí */
+.sign-row{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 18px}
+.card-face .from{font-family:Pacifico,cursive;font-size:22px;color:var(--pine);margin:0}
+.mini-seal{
+  width:28px;height:28px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#d93843,#961720);
+  box-shadow:0 2px 6px rgba(179,32,42,.35),inset 0 0 0 2px rgba(255,225,170,.35);
+  display:grid;place-items:center;color:#fce8b2;font-size:13px;
+}
 
 /* Khung ảnh Polaroid mặt sau */
-.photo-frame{background:#fff;padding:10px 10px 14px;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.12);margin-bottom:14px}
-.photo-frame img{display:block;width:100%;max-height:44dvh;object-fit:cover;border-radius:4px;background:#e8e0d0}
-.back-wish{font-family:Pacifico,cursive;font-size:clamp(24px,7vw,32px);color:var(--wax);margin:4px 0 16px;line-height:1.35}
+.photo-frame{position:relative;background:#fff;padding:10px 10px 14px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);margin:6px 0 12px;border:1px solid rgba(200,157,76,.3)}
+.photo-frame img{display:block;width:100%;max-height:42dvh;object-fit:cover;border-radius:4px;background:#e8e0d0}
+.back-wish{font-family:Pacifico,cursive;font-size:clamp(24px,7vw,31px);color:var(--wax);margin:4px 0 14px;line-height:1.35}
 
 /* Nhóm nút bấm */
-.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:auto}
-.btn{font:inherit;font-size:14px;font-weight:500;padding:10px 18px;border:0;border-radius:999px;cursor:pointer;transition:transform .15s,opacity .2s}
+.actions{position:relative;z-index:1;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:auto}
+.btn{font:inherit;font-size:14px;font-weight:500;padding:10px 18px;border:0;border-radius:999px;cursor:pointer;transition:transform .15s,opacity .2s,box-shadow .2s}
 .btn:active{transform:scale(.96)}
-.btn-flip{background:var(--wax);color:#fff}
-.btn-close{background:var(--pine);color:#fff}
-.btn-outline{background:transparent;color:var(--pine);border:1.5px solid var(--pine)}
+.btn-flip{background:linear-gradient(135deg,#c42833,#9e1922);color:#fff;box-shadow:0 4px 12px rgba(179,32,42,.3)}
+.btn-close{background:linear-gradient(135deg,#265c45,#193f2f);color:#fff;box-shadow:0 4px 12px rgba(31,77,58,.28)}
+.btn-outline{background:rgba(255,255,255,.5);color:var(--pine);border:1.5px solid var(--pine)}
 
 @media (prefers-reduced-motion:reduce){.card-wrap,.card-flipper,.veil{transition-duration:.01s}}
 </style>
@@ -72,12 +146,48 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
       
       <!-- MẶT TRƯỚC LÁ THƯ -->
       <section class="card-face card-front">
-        <div>
+        <!-- Họa tiết 4 góc lá thông & quả tầm gửi -->
+        <svg class="corner-ornament corner-tl" viewBox="0 0 60 60" fill="none">
+          <path d="M6 34C10 20 20 10 34 6" stroke="#1f4d3a" stroke-width="2" stroke-linecap="round"/>
+          <path d="M12 26C8 21 9 14 14 12C17 16 16 22 12 26Z" fill="#2a6b4f"/>
+          <path d="M26 12C21 8 14 9 12 14C16 17 22 16 26 12Z" fill="#1f4d3a"/>
+          <path d="M18 19L26 24M19 18L24 26" stroke="#c89d4c" stroke-width="1.2" stroke-linecap="round"/>
+          <circle cx="14" cy="14" r="2.6" fill="#b3202a"/>
+          <circle cx="18.5" cy="12.5" r="2.1" fill="#d93843"/>
+          <circle cx="12.5" cy="18.5" r="2.1" fill="#d93843"/>
+        </svg>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 60 60" fill="none">
+          <path d="M6 34C10 20 20 10 34 6" stroke="#1f4d3a" stroke-width="2" stroke-linecap="round"/>
+          <path d="M12 26C8 21 9 14 14 12C17 16 16 22 12 26Z" fill="#2a6b4f"/>
+          <path d="M26 12C21 8 14 9 12 14C16 17 22 16 26 12Z" fill="#1f4d3a"/>
+          <circle cx="14" cy="14" r="2.6" fill="#b3202a"/>
+          <circle cx="18.5" cy="12.5" r="2.1" fill="#d93843"/>
+          <circle cx="12.5" cy="18.5" r="2.1" fill="#d93843"/>
+        </svg>
+        <svg class="corner-ornament corner-bl" viewBox="0 0 60 60" fill="none">
+          <path d="M6 26C12 16 16 12 26 6" stroke="#c89d4c" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="10" cy="10" r="2" fill="#c89d4c"/>
+        </svg>
+        <svg class="corner-ornament corner-br" viewBox="0 0 60 60" fill="none">
+          <path d="M6 26C12 16 16 12 26 6" stroke="#c89d4c" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="10" cy="10" r="2" fill="#c89d4c"/>
+        </svg>
+
+        <div class="card-content">
+          <!-- Biểu tượng ngôi sao & nhánh thông nhỏ trên đỉnh tiêu đề -->
+          <svg class="top-emblem" viewBox="0 0 60 34" fill="none">
+            <path d="M30 3L32.6 10.4L40.5 10.6L34.2 15.3L36.5 22.8L30 18.3L23.5 22.8L25.8 15.3L19.5 10.6L27.4 10.4L30 3Z" fill="#c89d4c"/>
+            <path d="M8 26C15 26 20 23 23 20M52 26C45 26 40 23 37 20" stroke="#1f4d3a" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
           <h1>Giáng sinh an lành</h1>
-          <p>Gửi <span id="to">Thùy</span>,</p>
+          <div class="divider">❄</div>
+          <p>Gửi <span class="greet-name" id="to">Thùy</span>,</p>
           <p>Chúc bạn một mùa Giáng sinh thật ấm áp và bình yên bên những người thương yêu.</p>
           <p>Chúc bạn nhiều sức khỏe, ngày càng xinh đẹp, nhiều niềm vui nhỏ mỗi ngày, và những điều tốt đẹp nhất.</p>
-          <p class="from" id="from">Tú</p>
+          <div class="sign-row">
+            <p class="from" id="from">Tú</p>
+            <span class="mini-seal" aria-hidden="true">✦</span>
+          </div>
         </div>
         <div class="actions">
           <button class="btn btn-flip" id="toBack">Lật mặt sau ↻</button>
@@ -87,10 +197,20 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
 
       <!-- MẶT SAU LÁ THƯ -->
       <section class="card-face card-back">
-        <div>
+        <svg class="corner-ornament corner-tl" viewBox="0 0 60 60" fill="none">
+          <path d="M6 28C11 17 17 11 28 6" stroke="#c89d4c" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="11" cy="11" r="2.3" fill="#b3202a"/>
+        </svg>
+        <svg class="corner-ornament corner-tr" viewBox="0 0 60 60" fill="none">
+          <path d="M6 28C11 17 17 11 28 6" stroke="#c89d4c" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="11" cy="11" r="2.3" fill="#b3202a"/>
+        </svg>
+
+        <div class="card-content">
           <div class="photo-frame">
             <img id="photo" alt="Kỷ niệm Giáng sinh">
           </div>
+          <div class="divider">✦</div>
           <div class="back-wish" id="backWish">Giáng sinh vui vẻ!</div>
         </div>
         <div class="actions">
@@ -138,7 +258,6 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
   var musicLabel = document.getElementById("musicLabel");
   var musicPlaying = false, userMuted = false, audioCtx = null, noteTimer = null, customAudio = null;
 
-  // Giai điệu hộp nhạc "We Wish You a Merry Christmas" & "Jingle Bells"
   var MELODY = [
     [261.63,1],[349.23,1],[349.23,.5],[392.00,.5],[349.23,.5],[329.63,.5],[293.66,1],[293.66,1],
     [293.66,1],[392.00,1],[392.00,.5],[440.00,.5],[392.00,.5],[349.23,.5],[329.63,1],[261.63,1],
@@ -162,7 +281,7 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
     osc.type = "sine";
     sub.type = "triangle";
     osc.frequency.setValueAtTime(freq, now);
-    sub.frequency.setValueAtTime(freq * 2, now); // Tạo âm sắc chuông hộp nhạc trong trẻo
+    sub.frequency.setValueAtTime(freq * 2, now);
 
     var subGain = audioCtx.createGain();
     subGain.gain.setValueAtTime(0.03, now);
@@ -233,7 +352,6 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
     else { userMuted = false; startMusic(); }
   });
 
-  // Tự động bật nhạc nhẹ nhàng ở lần chạm đầu tiên của người dùng
   function autoStartOnFirstGesture(){
     if(!musicPlaying && !userMuted) startMusic();
     removeEventListener("pointerdown", autoStartOnFirstGesture);
@@ -304,10 +422,8 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
   function createWingGeometry(){
     var s = new THREE.Shape();
     s.moveTo(0, 0);
-    // Cánh trên
     s.bezierCurveTo(0.06, 0.14, 0.24, 0.22, 0.26, 0.10);
     s.bezierCurveTo(0.28, 0.02, 0.16, -0.02, 0.09, -0.03);
-    // Cánh dưới
     s.bezierCurveTo(0.18, -0.06, 0.21, -0.18, 0.11, -0.20);
     s.bezierCurveTo(0.04, -0.21, 0.01, -0.10, 0, -0.04);
     s.closePath();
@@ -316,12 +432,12 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
 
   var wingGeo = createWingGeometry();
   var butterflies = [];
-  var NB = reduce ? 4 : 9; // Số lượng bướm tối đa
+  var NB = reduce ? 4 : 9;
 
   function spawnButterflyData(b, initialDelay){
     b.state = "wait";
     b.timer = initialDelay;
-    b.life = 9 + Math.random() * 9; // Thời gian bay trước khi biến mất (9-18s)
+    b.life = 9 + Math.random() * 9;
     b.angle = Math.random() * Math.PI * 2;
     b.dir = Math.random() < 0.5 ? 1 : -1;
     b.speed = (0.45 + Math.random() * 0.45) * b.dir;
@@ -354,11 +470,10 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
     var rw = new THREE.Mesh(wingGeo, wingMat);
     lw.rotation.x = -Math.PI / 2;
     rw.rotation.x = -Math.PI / 2;
-    rw.scale.x = -1; // Lật đối xứng cánh phải
+    rw.scale.x = -1;
     leftPiv.add(lw);
     rightPiv.add(rw);
 
-    // Thân bướm nhỏ phát sáng nhẹ
     var body = new THREE.Mesh(
       new THREE.CylinderGeometry(0.012, 0.012, 0.18, 6),
       new THREE.MeshBasicMaterial({color: 0xfff8e7})
@@ -369,14 +484,13 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
     scene.add(bg);
 
     var bf = { group: bg, left: leftPiv, right: rightPiv, mat: wingMat };
-    spawnButterflyData(bf, Math.random() * 6); // Xuất hiện rải rác ngẫu nhiên ngay từ đầu
+    spawnButterflyData(bf, Math.random() * 6);
     butterflies.push(bf);
   }
 
   var bfPos = new THREE.Vector3(), bfNext = new THREE.Vector3();
   function calcButterflyPos(b, ang, time, outVec){
     var y = clamp(b.baseY + Math.sin(time * b.bobFreq + b.phase) * b.bobAmp, 0.9, 6.6);
-    // Bán kính ôm sát theo độ thon của tán cây thông
     var hNorm = clamp((y - 0.8) / 6.0, 0, 1);
     var treeR = 2.65 * (1 - hNorm) + 0.85;
     var r = treeR + 0.45 + b.rOffset + Math.sin(time * 0.9 + b.phase) * 0.25;
@@ -408,21 +522,109 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
   }));
   scene.add(fireflies);
 
-  // ===== Lá thư cất giữa tán lá =====
-  var env=new THREE.Group(),paper=new THREE.MeshStandardMaterial({color:0xf6f1e7,roughness:.8,emissive:0x4a3510,emissiveIntensity:.4});
-  env.add(new THREE.Mesh(new THREE.BoxGeometry(1.1,.72,.06),paper));
+  // ===== LÁ THƯ 3D CÓ HỌA TIẾT & HIỆU ỨNG BAY XOÁY GIÓ =====
+  var env=new THREE.Group();
+  var paperMat=new THREE.MeshStandardMaterial({color:0xf7f2e7,roughness:.75,emissive:0x4a3510,emissiveIntensity:.35});
+  var goldMat=new THREE.MeshStandardMaterial({color:0xe6be6a,metalness:.65,roughness:.28,emissive:0x6b4b0a,emissiveIntensity:.35});
+  var pineMat=new THREE.MeshStandardMaterial({color:0x1f5a3d,roughness:.7});
+  var berryMat=new THREE.MeshStandardMaterial({color:0xb3202a,roughness:.4});
+
+  // Thân phong bì
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(1.1,.72,.055),paperMat));
+
+  // Viền chỉ vàng nổi bao quanh mặt trước phong bì
+  var borderTop=new THREE.Mesh(new THREE.BoxGeometry(1.02,.018,.062),goldMat);borderTop.position.set(0,.31,0);
+  var borderBot=new THREE.Mesh(new THREE.BoxGeometry(1.02,.018,.062),goldMat);borderBot.position.set(0,-.31,0);
+  var borderL=new THREE.Mesh(new THREE.BoxGeometry(.018,.64,.062),goldMat);borderL.position.set(-.5,0,0);
+  var borderR=new THREE.Mesh(new THREE.BoxGeometry(.018,.64,.062),goldMat);borderR.position.set(.5,0,0);
+  env.add(borderTop,borderBot,borderL,borderR);
+
+  // Họa tiết nhánh thông & quả đỏ nhỏ ở góc dưới bên trái phong bì
+  var leaf1=new THREE.Mesh(new THREE.ConeGeometry(.045,.16,5),pineMat);leaf1.position.set(-.38,-.21,.036);leaf1.rotation.z=-.65;
+  var leaf2=new THREE.Mesh(new THREE.ConeGeometry(.04,.14,5),pineMat);leaf2.position.set(-.34,-.24,.036);leaf2.rotation.z=-1.15;
+  var berry1=new THREE.Mesh(new THREE.SphereGeometry(.024,8,8),berryMat);berry1.position.set(-.41,-.24,.04);
+  var berry2=new THREE.Mesh(new THREE.SphereGeometry(.02,8,8),berryMat);berry2.position.set(-.38,-.26,.04);
+  env.add(leaf1,leaf2,berry1,berry2);
+
+  // Nắp phong bì + viền vàng
   var fs=new THREE.Shape();fs.moveTo(-.55,0);fs.lineTo(.55,0);fs.lineTo(0,-.44);fs.closePath();
-  var flapP=new THREE.Group();flapP.position.set(0,.36,.035);env.add(flapP);
-  flapP.add(new THREE.Mesh(new THREE.ShapeGeometry(fs),new THREE.MeshStandardMaterial({color:0xebe3d0,side:THREE.DoubleSide,roughness:.8,emissive:0x4a3510,emissiveIntensity:.3})));
-  var seal=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),new THREE.MeshStandardMaterial({color:0xb3202a,roughness:.5}));seal.position.set(0,-.44,.03);flapP.add(seal);
+  var flapP=new THREE.Group();flapP.position.set(0,.36,.032);env.add(flapP);
+  flapP.add(new THREE.Mesh(new THREE.ShapeGeometry(fs),new THREE.MeshStandardMaterial({color:0xede4d0,side:THREE.DoubleSide,roughness:.75,emissive:0x4a3510,emissiveIntensity:.28})));
+
+  // Con dấu sáp đỏ khắc ngôi sao vàng ở giữa nắp thư
+  var seal=new THREE.Mesh(new THREE.CylinderGeometry(.095,.105,.035,16),new THREE.MeshStandardMaterial({color:0xb3202a,roughness:.42}));
+  seal.rotation.x=Math.PI/2;
+  seal.position.set(0,-.43,.018);
+  var sealStar=new THREE.Mesh(new THREE.OctahedronGeometry(.048,0),goldMat);
+  sealStar.scale.set(1,1,.35);
+  sealStar.position.set(0,-.43,.036);
+  flapP.add(seal,sealStar);
+
+  // Vùng chạm vô hình rộng hơn để dễ bấm trên điện thoại
   env.add(new THREE.Mesh(new THREE.SphereGeometry(.85,8,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})));
   env.position.set(.05,5.75,.55);env.rotation.set(-.1,-.1,.16);scene.add(env);
-  var restPos=env.position.clone(),restQ=env.quaternion.clone(),tPos=new THREE.Vector3(),tQ=new THREE.Quaternion(),dv=new THREE.Vector3(),tScale=2;
+
+  // Hiệu ứng hạt ánh kim bung ra khi mở thư
+  var NS = 42;
+  var spPos = new Float32Array(NS * 3);
+  var spVel = [], spLife = 0;
+  for(i = 0; i < NS; i++) spVel.push(new THREE.Vector3());
+  var spGeo = new THREE.BufferGeometry();
+  spGeo.setAttribute("position", new THREE.BufferAttribute(spPos, 3));
+  var spMat = new THREE.PointsMaterial({
+    size: 0.24,
+    map: radial("rgba(255,242,175,1)", "rgba(233,197,106,0)", 0.25),
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    opacity: 0
+  });
+  var burstPts = new THREE.Points(spGeo, spMat);
+  burstPts.visible = false;
+  scene.add(burstPts);
+
+  function triggerLetterBurst(origin){
+    spLife = 1.0;
+    burstPts.visible = true;
+    spMat.opacity = 1;
+    for(var m = 0; m < NS; m++){
+      spPos[m*3] = origin.x;
+      spPos[m*3+1] = origin.y;
+      spPos[m*3+2] = origin.z;
+      var ang = Math.random() * Math.PI * 2;
+      var spd = 1.2 + Math.random() * 2.4;
+      spVel[m].set(
+        Math.cos(ang) * spd,
+        (Math.random() - 0.25) * 2.2,
+        Math.sin(ang) * spd
+      );
+    }
+    spGeo.attributes.position.needsUpdate = true;
+  }
+
+  var restPos=env.position.clone(),restQ=env.quaternion.clone(),tPos=new THREE.Vector3(),tQ=new THREE.Quaternion(),dv=new THREE.Vector3(),rightV=new THREE.Vector3(),spinQ=new THREE.Quaternion(),yAxis=new THREE.Vector3(0,1,0),tScale=2,burstDone=false;
+
+  // Quỹ đạo bay xoáy gió lượn vòng & xoay 360 độ
   function place(e){
-    dv.copy(LOOK).sub(camera.position).normalize();tPos.copy(camera.position).addScaledVector(dv,5);tQ.copy(camera.quaternion);
-    env.position.lerpVectors(restPos,tPos,e);env.position.y+=Math.sin(e*Math.PI)*.6;
-    env.quaternion.copy(restQ).slerp(tQ,e);env.scale.setScalar(1+e*(tScale-1));
-    var f=Math.max(0,(e-.5)/.5);flapP.rotation.x=f*f*(3-2*f)*Math.PI*.98;
+    dv.copy(LOOK).sub(camera.position).normalize();
+    rightV.crossVectors(dv, yAxis).normalize();
+    tPos.copy(camera.position).addScaledVector(dv, 5);
+    tQ.copy(camera.quaternion);
+
+    env.position.lerpVectors(restPos, tPos, e);
+    var arc = Math.sin(e * Math.PI);
+    env.position.y += arc * 0.75;
+    env.position.addScaledVector(rightV, Math.sin(e * Math.PI * 2) * 1.15 * arc);
+
+    env.quaternion.copy(restQ).slerp(tQ, e);
+    if(!reduce){
+      spinQ.setFromAxisAngle(yAxis, (1 - e) * e * Math.PI * 4.2);
+      env.quaternion.multiply(spinQ);
+    }
+
+    env.scale.setScalar(1 + e * (tScale - 1));
+    var f = Math.max(0, (e - .52) / .48);
+    flapP.rotation.x = f * f * (3 - 2 * f) * Math.PI * .98;
   }
 
   // ===== Tuyết 3D =====
@@ -435,8 +637,14 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
   var st="rest",p=0,down=null,ray=new THREE.Raycaster(),mv=new THREE.Vector2();
   function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
   function hit(e){mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mv,camera);return st==="rest"&&ray.intersectObject(env,true).length>0;}
-  function openLetter(){if(st!=="rest")return;st="out";hint.classList.add("hide");
-    var vw=2*5*Math.tan(20*Math.PI/180)*camera.aspect;tScale=Math.min(2.4,.7*vw/1.1);}
+  function openLetter(){
+    if(st!=="rest")return;
+    st="out";
+    burstDone=false;
+    hint.classList.add("hide");
+    var vw=2*5*Math.tan(20*Math.PI/180)*camera.aspect;
+    tScale=Math.min(2.4,.7*vw/1.1);
+  }
   function closeLetter(){
     if(st!=="shown")return;
     veil.classList.remove("show");
@@ -474,7 +682,7 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
     for(j=0;j<NP;j++){var q=j*3;pos[q+1]-=vel[j]*dt*(reduce?.5:1);pos[q]+=Math.sin(t*.8+phs[j])*.25*dt*sw;if(pos[q+1]<0)pos[q+1]=11;}
     pg.attributes.position.needsUpdate=true;
 
-    // Cập nhật chuyển động đàn bướm trắng
+    // Cập nhật đàn bướm trắng
     for(j=0;j<butterflies.length;j++){
       var b=butterflies[j];
       if(b.state==="wait"){
@@ -490,21 +698,17 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
       b.group.position.copy(bfPos);
       b.group.lookAt(bfNext);
 
-      // Hiệu ứng xuất hiện & tan biến mượt mà
       var fadeIn=Math.min(1,b.age/1.4);
       var fadeOut=Math.min(1,Math.max(0,(b.life-b.age)/1.6));
       var alpha=fadeIn*fadeOut;
       b.group.scale.setScalar(Math.max(0.001,b.maxScale*alpha));
       b.mat.opacity=0.92*alpha;
 
-      // Vỗ cánh tự nhiên
       var flap=Math.sin(t*b.flapSpeed+b.phase)*0.68+0.12;
       b.left.rotation.z=flap;
       b.right.rotation.z=-flap;
 
-      if(b.age>=b.life){
-        spawnButterflyData(b,1.5+Math.random()*5.5);
-      }
+      if(b.age>=b.life) spawnButterflyData(b,1.5+Math.random()*5.5);
     }
 
     // Cập nhật bụi đom đóm vàng
@@ -518,9 +722,35 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
     fg.attributes.position.needsUpdate=true;
     fireflies.material.opacity=0.55+0.35*Math.sin(t*1.8);
 
+    // Cập nhật hạt ánh kim bung khi mở thư
+    if(spLife > 0){
+      spLife -= dt * 1.15;
+      for(j = 0; j < NS; j++){
+        var sq = j * 3;
+        spPos[sq] += spVel[j].x * dt;
+        spPos[sq+1] += spVel[j].y * dt;
+        spPos[sq+2] += spVel[j].z * dt;
+        spVel[j].multiplyScalar(0.96);
+        spVel[j].y -= 0.8 * dt;
+      }
+      spGeo.attributes.position.needsUpdate = true;
+      spMat.opacity = Math.max(0, spLife);
+      if(spLife <= 0) burstPts.visible = false;
+    }
+
+    // Hiệu ứng xuất hiện & thu hồi lá thư
     if(st==="rest"){place(0);env.position.y+=Math.sin(t*1.6)*.05*sw;}
-    else if(st==="out"){p=Math.min(1,p+dt/1.1);place(ease(p));if(p>=1){st="shown";env.visible=false;veil.classList.add("show");veil.setAttribute("aria-hidden","false");toBackBtn.focus();}}
-    else if(st==="back"){p=Math.max(0,p-dt/1.1);place(ease(p));if(p<=0){st="rest";hint.classList.remove("hide");}}
+    else if(st==="out"){
+      p=Math.min(1,p+dt/1.35);
+      place(ease(p));
+      if(p>=0.65 && !burstDone){burstDone=true;triggerLetterBurst(env.position);}
+      if(p>=1){st="shown";env.visible=false;veil.classList.add("show");veil.setAttribute("aria-hidden","false");toBackBtn.focus();}
+    }
+    else if(st==="back"){
+      p=Math.max(0,p-dt/1.25);
+      place(ease(p));
+      if(p<=0){st="rest";hint.classList.remove("hide");}
+    }
     warm.position.copy(env.position);warm.position.z+=.6;warm.intensity=1.1+.4*Math.sin(t*2)*sw;
     renderer.render(scene,camera);
   })();
