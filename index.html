@@ -14,9 +14,16 @@ html,body{height:100%;height:100dvh;margin:0}
 body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%);color:#eef4fb;font-family:"Be Vietnam Pro",system-ui,sans-serif;overflow:hidden}
 #gl{position:fixed;inset:0;z-index:2}
 #gl canvas{display:block;touch-action:none}
-.hint{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;max-width:90vw;font:inherit;font-size:15px;text-align:center;color:#d4e0f2;background:rgba(14,26,46,.6);border:0;border-radius:999px;padding:10px 20px;cursor:pointer;transition:opacity .5s}
+.hint{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;max-width:90vw;font:inherit;font-size:15px;text-align:center;color:#d4e0f2;background:rgba(14,26,46,.65);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:10px 20px;cursor:pointer;transition:opacity .5s}
 .hint.hide{opacity:0;pointer-events:none}
-.hint:focus-visible,.btn:focus-visible{outline:3px solid #eef4fb;outline-offset:3px}
+.hint:focus-visible,.btn:focus-visible,.music-btn:focus-visible{outline:3px solid #eef4fb;outline-offset:3px}
+
+/* Nút bật/tắt nhạc góc trên bên phải */
+.music-btn{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:16px;z-index:4;display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13.5px;color:#eef4fb;background:rgba(14,26,46,.65);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:8px 15px;cursor:pointer;transition:background .2s,transform .15s}
+.music-btn:hover{background:rgba(23,41,74,.85)}
+.music-btn:active{transform:scale(.95)}
+.music-dot{width:8px;height:8px;border-radius:50%;background:#7c8ba1;transition:background .3s,box-shadow .3s}
+.music-btn.playing .music-dot{background:#6ee7b7;box-shadow:0 0 8px #6ee7b7}
 
 /* Nền mờ và hiệu ứng lật thiệp 2 mặt 3D */
 .veil{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(6,12,24,.65);opacity:0;pointer-events:none;transition:opacity .6s ease}
@@ -53,6 +60,10 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
 </head>
 <body>
 <div id="gl"></div>
+<button class="music-btn" id="musicBtn" aria-label="Bật hoặc tắt nhạc">
+  <span class="music-dot"></span>
+  <span id="musicLabel">Nhạc: Tắt</span>
+</button>
 <button class="hint" id="hint">Chạm vào lá thư trên đỉnh cây. Kéo để xoay cây.</button>
 
 <div class="veil" id="veil" aria-hidden="true">
@@ -63,10 +74,10 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
       <section class="card-face card-front">
         <div>
           <h1>Giáng sinh an lành</h1>
-          <p>Gửi <span id="to">thùy</span>,</p>
+          <p>Gửi <span id="to">Thùy</span>,</p>
           <p>Chúc bạn một mùa Giáng sinh thật ấm áp và bình yên bên những người thương yêu.</p>
-          <p>Chúc bạn nhiều sức khỏe,ngày càng xinh đẹp, nhiều niềm vui nhỏ mỗi ngày, và những điều tốt đẹp nhất.</p>
-          <p class="from" id="from">tú</p>
+          <p>Chúc bạn nhiều sức khỏe, ngày càng xinh đẹp, nhiều niềm vui nhỏ mỗi ngày, và những điều tốt đẹp nhất.</p>
+          <p class="from" id="from">Tú</p>
         </div>
         <div class="actions">
           <button class="btn btn-flip" id="toBack">Lật mặt sau ↻</button>
@@ -95,12 +106,13 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function(){
-  // ===== CẤU HÌNH NỘI DUNG THIỆP Ở ĐÂY =====
+  // ===== CẤU HÌNH NỘI DUNG THIỆP & NHẠC Ở ĐÂY =====
   var TO = "Thùy";
   var FROM = "Tú";
   var PHOTO = "anh.jpg"; // Đặt tên file ảnh cùng thư mục (vd: "ky-niem.jpg") hoặc dán link ảnh online
   var BACK_WISH = "Giáng sinh vui vẻ!";
-  // ========================================
+  var MUSIC_URL = ""; // Để trống "" để dùng nhạc hộp nhạc có sẵn, hoặc điền tên file mp3 (vd: "nhac.mp3")
+  // ===============================================
 
   document.getElementById("to").textContent = TO;
   document.getElementById("from").textContent = FROM;
@@ -108,7 +120,6 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
 
   var photoEl = document.getElementById("photo");
   photoEl.onerror = function(){
-    // Tạo ảnh minh họa tạm nếu chưa tìm thấy file ảnh của bạn
     var c = document.createElement("canvas");
     c.width = 600; c.height = 420;
     var g = c.getContext("2d");
@@ -122,6 +133,114 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
   };
   photoEl.src = PHOTO;
 
+  // ===== HỆ THỐNG NHẠC GIÁNG SINH (HỘP NHẠC TỰ ĐỘNG / MP3) =====
+  var musicBtn = document.getElementById("musicBtn");
+  var musicLabel = document.getElementById("musicLabel");
+  var musicPlaying = false, userMuted = false, audioCtx = null, noteTimer = null, customAudio = null;
+
+  // Giai điệu hộp nhạc "We Wish You a Merry Christmas" & "Jingle Bells"
+  var MELODY = [
+    [261.63,1],[349.23,1],[349.23,.5],[392.00,.5],[349.23,.5],[329.63,.5],[293.66,1],[293.66,1],
+    [293.66,1],[392.00,1],[392.00,.5],[440.00,.5],[392.00,.5],[349.23,.5],[329.63,1],[261.63,1],
+    [261.63,1],[440.00,1],[440.00,.5],[493.88,.5],[440.00,.5],[392.00,.5],[349.23,1],[293.66,1],
+    [261.63,.5],[261.63,.5],[293.66,1],[392.00,1],[329.63,1],[349.23,2],
+    [0,1],
+    [329.63,.5],[329.63,.5],[329.63,1],[329.63,.5],[329.63,.5],[329.63,1],
+    [329.63,.5],[392.00,.5],[261.63,.75],[293.66,.25],[329.63,2],
+    [349.23,.5],[349.23,.5],[349.23,.75],[349.23,.25],[349.23,.5],[329.63,.5],[329.63,.5],[329.63,.25],[329.63,.25],
+    [329.63,.5],[293.66,.5],[293.66,.5],[329.63,.5],[293.66,1],[392.00,1],
+    [0,1]
+  ];
+  var noteIdx = 0;
+
+  function playMusicBoxNote(freq, dur){
+    if(!audioCtx || freq <= 0) return;
+    var now = audioCtx.currentTime;
+    var osc = audioCtx.createOscillator();
+    var sub = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = "sine";
+    sub.type = "triangle";
+    osc.frequency.setValueAtTime(freq, now);
+    sub.frequency.setValueAtTime(freq * 2, now); // Tạo âm sắc chuông hộp nhạc trong trẻo
+
+    var subGain = audioCtx.createGain();
+    subGain.gain.setValueAtTime(0.03, now);
+    subGain.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.8);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + dur * 1.4);
+
+    osc.connect(gain);
+    sub.connect(subGain);
+    subGain.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    sub.start(now);
+    osc.stop(now + dur * 1.5);
+    sub.stop(now + dur * 1.5);
+  }
+
+  function scheduleNextNote(){
+    if(!musicPlaying) return;
+    var item = MELODY[noteIdx % MELODY.length];
+    var beatSec = 0.42;
+    var dur = item[1] * beatSec;
+    playMusicBoxNote(item[0], dur);
+    noteIdx++;
+    noteTimer = setTimeout(scheduleNextNote, dur * 1000);
+  }
+
+  function startMusic(){
+    if(musicPlaying) return;
+    if(MUSIC_URL){
+      if(!customAudio){
+        customAudio = new Audio(MUSIC_URL);
+        customAudio.loop = true;
+      }
+      customAudio.play().then(function(){
+        musicPlaying = true;
+        updateMusicUI();
+      }).catch(function(){});
+      return;
+    }
+    var AudioContext = window.AudioContext || window.webkitAudioContext;
+    if(!AudioContext) return;
+    if(!audioCtx) audioCtx = new AudioContext();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    musicPlaying = true;
+    updateMusicUI();
+    scheduleNextNote();
+  }
+
+  function stopMusic(){
+    musicPlaying = false;
+    clearTimeout(noteTimer);
+    if(customAudio) customAudio.pause();
+    updateMusicUI();
+  }
+
+  function updateMusicUI(){
+    musicBtn.classList.toggle("playing", musicPlaying);
+    musicLabel.textContent = musicPlaying ? "Nhạc: Bật" : "Nhạc: Tắt";
+  }
+
+  musicBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    if(musicPlaying){ userMuted = true; stopMusic(); }
+    else { userMuted = false; startMusic(); }
+  });
+
+  // Tự động bật nhạc nhẹ nhàng ở lần chạm đầu tiên của người dùng
+  function autoStartOnFirstGesture(){
+    if(!musicPlaying && !userMuted) startMusic();
+    removeEventListener("pointerdown", autoStartOnFirstGesture);
+  }
+  addEventListener("pointerdown", autoStartOnFirstGesture);
+
+  // ===== KHỞI TẠO CẢNH 3D =====
   var hint=document.getElementById("hint"),veil=document.getElementById("veil"),flipper=document.getElementById("flipper");
   var toBackBtn=document.getElementById("toBack"),toFrontBtn=document.getElementById("toFront");
   var closeFrontBtn=document.getElementById("closeFront"),closeBackBtn=document.getElementById("closeBack");
@@ -137,7 +256,7 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
   function fit(){var w=innerWidth,h=innerHeight,t=Math.tan(20*Math.PI/180);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();R=Math.max(9.4/(2*t),7/(camera.aspect*2*t));}
   addEventListener("resize",fit);fit();
 
-  scene.add(new THREE.HemisphereLight(0xbcd4f2,0x1a2a44,.8));
+  scene.add(new THREE.HemisphereLight(0xbcd4f2,0x1a2a44,.85));
   var sun=new THREE.DirectionalLight(0xfff0d6,.95);sun.position.set(-4,8,6);scene.add(sun);
   var warm=new THREE.PointLight(0xffd68a,1.2,6);scene.add(warm);
 
@@ -180,6 +299,114 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
     g.position.set(x,.45*s,z);g.rotation.y=ry;tree.add(g);
   }
   gift(-1.8,2.1,1,0xb3202a,0xe9c56a,.4);gift(1.9,2.4,.85,0x2b6cb0,0xf6f1e7,-.3);gift(.3,3,.65,0x2a6b4f,0xe9c56a,.2);
+
+  // ===== ĐÀN BƯỚM TRẮNG XUẤT HIỆN NGẪU NHIÊN BAY VÒNG QUANH CÂY =====
+  function createWingGeometry(){
+    var s = new THREE.Shape();
+    s.moveTo(0, 0);
+    // Cánh trên
+    s.bezierCurveTo(0.06, 0.14, 0.24, 0.22, 0.26, 0.10);
+    s.bezierCurveTo(0.28, 0.02, 0.16, -0.02, 0.09, -0.03);
+    // Cánh dưới
+    s.bezierCurveTo(0.18, -0.06, 0.21, -0.18, 0.11, -0.20);
+    s.bezierCurveTo(0.04, -0.21, 0.01, -0.10, 0, -0.04);
+    s.closePath();
+    return new THREE.ShapeGeometry(s);
+  }
+
+  var wingGeo = createWingGeometry();
+  var butterflies = [];
+  var NB = reduce ? 4 : 9; // Số lượng bướm tối đa
+
+  function spawnButterflyData(b, initialDelay){
+    b.state = "wait";
+    b.timer = initialDelay;
+    b.life = 9 + Math.random() * 9; // Thời gian bay trước khi biến mất (9-18s)
+    b.angle = Math.random() * Math.PI * 2;
+    b.dir = Math.random() < 0.5 ? 1 : -1;
+    b.speed = (0.45 + Math.random() * 0.45) * b.dir;
+    b.baseY = 1.4 + Math.random() * 4.6;
+    b.yDrift = (Math.random() - 0.5) * 0.22;
+    b.bobAmp = 0.18 + Math.random() * 0.25;
+    b.bobFreq = 1.4 + Math.random() * 1.2;
+    b.rOffset = (Math.random() - 0.5) * 0.7;
+    b.flapSpeed = 13 + Math.random() * 5;
+    b.phase = Math.random() * Math.PI * 2;
+    b.maxScale = 0.75 + Math.random() * 0.45;
+    b.group.visible = false;
+    b.group.scale.setScalar(0.001);
+  }
+
+  for(i = 0; i < NB; i++){
+    var bg = new THREE.Group();
+    var wingMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: 0xfff6e0,
+      emissiveIntensity: 0.55,
+      roughness: 0.35,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.92
+    });
+    var leftPiv = new THREE.Group();
+    var rightPiv = new THREE.Group();
+    var lw = new THREE.Mesh(wingGeo, wingMat);
+    var rw = new THREE.Mesh(wingGeo, wingMat);
+    lw.rotation.x = -Math.PI / 2;
+    rw.rotation.x = -Math.PI / 2;
+    rw.scale.x = -1; // Lật đối xứng cánh phải
+    leftPiv.add(lw);
+    rightPiv.add(rw);
+
+    // Thân bướm nhỏ phát sáng nhẹ
+    var body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.012, 0.18, 6),
+      new THREE.MeshBasicMaterial({color: 0xfff8e7})
+    );
+    body.rotation.x = Math.PI / 2;
+
+    bg.add(leftPiv, rightPiv, body);
+    scene.add(bg);
+
+    var bf = { group: bg, left: leftPiv, right: rightPiv, mat: wingMat };
+    spawnButterflyData(bf, Math.random() * 6); // Xuất hiện rải rác ngẫu nhiên ngay từ đầu
+    butterflies.push(bf);
+  }
+
+  var bfPos = new THREE.Vector3(), bfNext = new THREE.Vector3();
+  function calcButterflyPos(b, ang, time, outVec){
+    var y = clamp(b.baseY + Math.sin(time * b.bobFreq + b.phase) * b.bobAmp, 0.9, 6.6);
+    // Bán kính ôm sát theo độ thon của tán cây thông
+    var hNorm = clamp((y - 0.8) / 6.0, 0, 1);
+    var treeR = 2.65 * (1 - hNorm) + 0.85;
+    var r = treeR + 0.45 + b.rOffset + Math.sin(time * 0.9 + b.phase) * 0.25;
+    outVec.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+  }
+
+  // ===== BỤI TIÊN / ĐOM ĐÓM VÀNG ẤM BAY QUANH CÂY =====
+  var NF = reduce ? 18 : 48;
+  var fPos = new Float32Array(NF * 3), fData = [];
+  for(i = 0; i < NF; i++){
+    var fy = 0.8 + Math.random() * 5.8;
+    var fh = (fy - 0.8) / 6.0;
+    var fr = (2.5 * (1 - fh) + 0.7) + Math.random() * 0.8;
+    var fa = Math.random() * Math.PI * 2;
+    fPos[i*3] = Math.cos(fa) * fr;
+    fPos[i*3+1] = fy;
+    fPos[i*3+2] = Math.sin(fa) * fr;
+    fData.push({ a: fa, r: fr, y: fy, sp: (Math.random() - 0.5) * 0.35, ph: Math.random() * 6.28 });
+  }
+  var fg = new THREE.BufferGeometry();
+  fg.setAttribute("position", new THREE.BufferAttribute(fPos, 3));
+  var fireflies = new THREE.Points(fg, new THREE.PointsMaterial({
+    size: 0.22,
+    map: radial("rgba(255,235,160,1)", "rgba(255,210,110,0)", 0.2),
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    opacity: 0.85
+  }));
+  scene.add(fireflies);
 
   // ===== Lá thư cất giữa tán lá =====
   var env=new THREE.Group(),paper=new THREE.MeshStandardMaterial({color:0xf6f1e7,roughness:.8,emissive:0x4a3510,emissiveIntensity:.4});
@@ -246,6 +473,51 @@ body{background:radial-gradient(120% 90% at 50% 0%,var(--deep),var(--night) 70%)
     for(j=0;j<lights.length;j++){var l=lights[j],f=.55+.45*Math.sin(t*2.2+l.ph);l.m.material.color.copy(l.c).multiplyScalar(.35+.65*f);l.m.scale.setScalar(.8+.4*f);}
     for(j=0;j<NP;j++){var q=j*3;pos[q+1]-=vel[j]*dt*(reduce?.5:1);pos[q]+=Math.sin(t*.8+phs[j])*.25*dt*sw;if(pos[q+1]<0)pos[q+1]=11;}
     pg.attributes.position.needsUpdate=true;
+
+    // Cập nhật chuyển động đàn bướm trắng
+    for(j=0;j<butterflies.length;j++){
+      var b=butterflies[j];
+      if(b.state==="wait"){
+        b.timer-=dt;
+        if(b.timer<=0){b.state="fly";b.age=0;b.group.visible=true;}
+        continue;
+      }
+      b.age+=dt;
+      b.angle+=b.speed*dt*sw;
+      b.baseY=clamp(b.baseY+b.yDrift*dt*sw,1.0,6.3);
+      calcButterflyPos(b,b.angle,t,bfPos);
+      calcButterflyPos(b,b.angle+b.speed*0.08,t+0.08,bfNext);
+      b.group.position.copy(bfPos);
+      b.group.lookAt(bfNext);
+
+      // Hiệu ứng xuất hiện & tan biến mượt mà
+      var fadeIn=Math.min(1,b.age/1.4);
+      var fadeOut=Math.min(1,Math.max(0,(b.life-b.age)/1.6));
+      var alpha=fadeIn*fadeOut;
+      b.group.scale.setScalar(Math.max(0.001,b.maxScale*alpha));
+      b.mat.opacity=0.92*alpha;
+
+      // Vỗ cánh tự nhiên
+      var flap=Math.sin(t*b.flapSpeed+b.phase)*0.68+0.12;
+      b.left.rotation.z=flap;
+      b.right.rotation.z=-flap;
+
+      if(b.age>=b.life){
+        spawnButterflyData(b,1.5+Math.random()*5.5);
+      }
+    }
+
+    // Cập nhật bụi đom đóm vàng
+    for(j=0;j<NF;j++){
+      var fd=fData[j],fq=j*3;
+      fd.a+=fd.sp*dt*sw;
+      fPos[fq]=Math.cos(fd.a)*fd.r;
+      fPos[fq+1]=fd.y+Math.sin(t*1.2+fd.ph)*0.22;
+      fPos[fq+2]=Math.sin(fd.a)*fd.r;
+    }
+    fg.attributes.position.needsUpdate=true;
+    fireflies.material.opacity=0.55+0.35*Math.sin(t*1.8);
+
     if(st==="rest"){place(0);env.position.y+=Math.sin(t*1.6)*.05*sw;}
     else if(st==="out"){p=Math.min(1,p+dt/1.1);place(ease(p));if(p>=1){st="shown";env.visible=false;veil.classList.add("show");veil.setAttribute("aria-hidden","false");toBackBtn.focus();}}
     else if(st==="back"){p=Math.max(0,p-dt/1.1);place(ease(p));if(p<=0){st="rest";hint.classList.remove("hide");}}
